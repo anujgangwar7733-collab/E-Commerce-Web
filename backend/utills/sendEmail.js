@@ -1,34 +1,27 @@
 const nodemailer = require("nodemailer");
 
-/**
- * Sends an email using SMTP credentials from .env.
- * If SMTP settings are not configured yet, logs the email to the console
- * so local development does not crash.
- */
-async function sendEmail(to, subject, text) {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS, SMTP_FROM } = process.env;
+const sendEmail = async (to , subject, text)=> {
+  try{
+    const transporter = nodemailer.createTranport({
+      service :  'Gmail',
+      auth:{
+        user: process.env.Email_User,
+        pass: process.env.Email_Pass
+      }
+    });
+    const mailoptions = {
+      from : process.env.Email_User,
+      to,
+      subject,
+      text
+    };
 
-  if (!SMTP_HOST || !SMTP_USER || !SMTP_PASS) {
-    console.log(`[Email Preview] To: ${to} | Subject: ${subject}\n${text}`);
-    return;
+    await transporter.sendEmail(mailoptions)
   }
-
-  const transporter = nodemailer.createTransport({
-    host: SMTP_HOST,
-    port: Number(SMTP_PORT) || 587,
-    secure: Number(SMTP_PORT) === 465,
-    auth: {
-      user: SMTP_USER,
-      pass: SMTP_PASS,
-    },
-  });
-
-  await transporter.sendMail({
-    from: SMTP_FROM || SMTP_USER,
-    to,
-    subject,
-    text,
-  });
-}
+  catch(error){
+    console.error('error sending email : , error ')
+  }
+};
 
 module.exports = sendEmail;
+ 

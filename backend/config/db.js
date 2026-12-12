@@ -8,7 +8,8 @@ const connnectDB = async() =>{
 
     catch (error){
         console.error('mongoDB connection failed:', error.message);
+        proces.exit(1)
     }
 };
 
-module.exports = connnectDB;
+module.exports = router 
