@@ -1,62 +1,49 @@
-const User = require("../models/user");
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const sendEmail = require('../utils/sendEmail');
+const User = require("../model/user");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const sendEmail = require("../utills/sendEmail");
 
-
-
-const generateToken = async (id) => {
-    return jwt.sign({id} , process.env.JWT_SECRET , {experesIn: '30d'});
+const generateToken = (id) => {
+    return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "30d" });
 };
 
 // Register a new user
-const registerUser = async (req , res)=>{
-    const{name ,email ,password} = req.body ;
+const registerUser = async (req, res) => {
+    const { name, email, password } = req.body;
 
-
-    try{
-        const existingUser = await user.findone({email});
-        if(existingUser) {
-            return res.status(400).json({message : 'user already exists'})
+    try {
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            return res.status(400).json({ message: "User already exists" });
         }
 
-        const salt = await bcrypt.gensalt(10);
+        const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
+        const user = await User.create({ name, email, password: hashedPassword });
 
-        //TODOS: Hash the password before saving to the database
-        //TODOS: Implement JWT token genration for authentication
-        //TODOS: otp sending and verification for email confirmation
-        //TODOS :Welcome Mail
-
-        const user = User.create({ name, email, password: hashedPassword });
-
-        if(user) {
+        if (user) {
             const otp = Math.floor(100000 + Math.random() * 900000).toString();
+            const message = `Welcome to ShopNest, ${name}! Thank you for registering with us.\nYour OTP for ShopNest registration is: ${otp}`;
 
-            const message = `
-                        Welcome to ShopNest, ${name}! Thank you for registering with us. We are excited to ha
-                         Your OTP for ShopNest registration is: ${otp}`;
-
-            await sendEmail(email, 'Welcome to ShopNest - Your OTP for Registration', message);
+            await sendEmail(email, "Welcome to ShopNest - Your OTP for Registration", message);
 
             res.status(201).json({
                 _id: user._id,
-                name:user.name,
-                email:user.email,
-                role:user.role,
-                token: generateToken(user._id)
-                message: 'User registered Successfully'
-            })
+                name: user.name,
+                email: user.email,
+                role: user.role,
+                token: generateToken(user._id),
+                message: "User registered Successfully",
+            });
+        } else {
+            res.status(400).json({ message: "Invalid user error" });
         }
-        else{
-            res.status(400).json({message :invalid user error});
-        }
-    }     catch (error) {
-        res.status(500).json({ message: 'Server error' });
+    } catch (error) {
+        console.error("Auth error:", error);
+        res.status(500).json({ message: "Server error", error: error.message });
     }
 };
-
 
 // Login user
 const loginUser = async (req, res) => {
@@ -69,28 +56,29 @@ const loginUser = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 role: user.role,
-                token: generateToken(user._id)
+                token: generateToken(user._id),
             });
         } else {
-            res.status(400).json({ message: 'Invalid email or password' });
+            res.status(400).json({ message: "Invalid email or password" });
         }
     } catch (error) {
-        res.status(500).json({ message: 'Server error' });
+        console.error("Auth error:", error);
+        res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
 const getusers = async (req, res) => {
     try {
-        const users = await User.find().select('-password');
+        const users = await User.find().select("-password");
         res.json(users);
     } catch (error) {
-        res.status(500).json({ message: 'Server error' });
+        console.error("Auth error:", error);
+        res.status(500).json({ message: "Server error", error: error.message });
     }
 };
 
-
-module.exports= {
-    registerUser;
-    loginUser;
-    getusers;
-}
+module.exports = {
+    registerUser,
+    loginUser,
+    getusers,
+};
